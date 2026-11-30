@@ -4790,21 +4790,42 @@ function jalankanPPOBdanSaldoSuperadmin() {
                     </tr>`;
             });
             document.getElementById('total-keranjang-kasir').innerText = `Total: Rp ${total.toLocaleString('id-ID')}`;
+                window.globalTotalBelanja = total;
         }
 
-        // --- FUNGSI KLIK TOMBOL PROSES PEMBAYARAN LUNAS ---
+              // --- FUNGSI KLIK TOMBOL PROSES PEMBAYARAN LUNAS ---
         window.prosesPembayaran = function() {
             if (keranjang.length === 0) {
                 return Swal.fire('Kosong', 'Keranjang belanja masih kosong.', 'info');
             }
 
-          
+            // 1. Hitung ulang subtotal & diskon member secara pasti agar tidak 0
+            let subtotalAwal = keranjang.reduce((sum, item) => sum + (item.subtotal || 0), 0);
+            let totalDiskon = 0;
+            if (window.isMemberAktifKasir && window.aturanMemberAktif) {
+                const discPersen = window.aturanMemberAktif.discProduk || 0;
+                if (discPersen > 0) {
+                    totalDiskon = subtotalAwal * (discPersen / 100);
+                }
+            }
+            window.globalTotalBelanja = Math.round(subtotalAwal - totalDiskon);
+            window.globalTotalDiskonMember = Math.round(totalDiskon);
+
+            // 2. Tampilkan Total Belanja ke dalam input Sub Total Tagihan di modal
+            const inputSubtotal = document.getElementById('input-subtotal');
+            if (inputSubtotal) {
+                inputSubtotal.value = 'Rp ' + window.globalTotalBelanja.toLocaleString('id-ID');
+            }
+
             // Reset tampilan modal selalu ke Tunai setiap kali dibuka
             document.getElementById('input-metode-bayar').value = 'Tunai';
             document.getElementById('container-tunai').style.display = 'block';
             document.getElementById('container-digital').style.display = 'none';
             document.getElementById('input-uang-bayar').value = '';
-            document.getElementById('input-kembalian').value = 'Rp 0';
+            
+            const inputKembalian = document.getElementById('input-kembalian');
+            inputKembalian.value = 'Rp 0';
+            inputKembalian.style.color = '#16a34a';
             
             // Reset tombol bayar agar aktif
             const btnBayar = document.getElementById('btn-konfirmasi-bayar');
@@ -4817,20 +4838,26 @@ function jalankanPPOBdanSaldoSuperadmin() {
                 window.paymentListener(); 
                 window.paymentListener = null; 
             }
+
             // --- KUNCI METODE BAYAR SELAIN TUNAI SAAT TRIAL ---
-    const selectMetode = document.getElementById('input-metode-bayar');
-    Array.from(selectMetode.options).forEach(opt => {
-        if (opt.value !== 'Tunai') {
-            opt.disabled = !window.isPremiumUser;
-            // Tambahkan label visual agar kasir tahu ini fitur premium
-            if (!window.isPremiumUser && !opt.text.includes('Premium')) {
-                opt.text += ' (Premium)';
-            }
-        }
-    });
+            const selectMetode = document.getElementById('input-metode-bayar');
+            Array.from(selectMetode.options).forEach(opt => {
+                if (opt.value !== 'Tunai') {
+                    opt.disabled = !window.isPremiumUser;
+                    if (!window.isPremiumUser && !opt.text.includes('Premium')) {
+                        opt.text += ' (Premium)';
+                    }
+                }
+            });
           
             // Tampilkan popup konfirmasi pembayaran
             document.getElementById('modalBayarKasir').style.display = 'flex';
+
+            // Fokuskan otomatis kursor ke kolom Nominal Uang (Tunai)
+            setTimeout(() => {
+                const inputUang = document.getElementById('input-uang-bayar');
+                if (inputUang) inputUang.focus();
+            }, 100);
         };
 
         // --- VARIABEL GLOBAL UNTUK MENGHENTIKAN LISTENER SAAT DITUTUP ---
