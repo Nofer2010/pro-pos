@@ -1086,6 +1086,7 @@
                     <i class="fa-solid fa-mobile-screen" style="color: #f59e0b;"></i> Menu PPOB (Pulsa/Data)
                 </a>
                 <a class="nav-item kasir-nav" onclick="showSection('kasir', 'absen', this)"><i class="fa-solid fa-camera"></i> Absen Karyawan</a>
+                <a class="nav-item kasir-nav" onclick="showSection('kasir', 'shift', this)"><i class="fa-solid fa-cash-register" style="color: #38bdf8;"></i> Buka/Tutup Kasir</a>
             </div>
             <div class="logout-btn global-btnLogout"><i class="fa-solid fa-right-from-bracket"></i> Keluar</div>
         </div>
@@ -1325,6 +1326,127 @@
                     <div id="kasir-hasil-absen" style="color: #16a34a; font-weight: bold; margin-top: 10px; text-align: center;"></div>
                 </div>
             </div>
+          <!-- ==================== SECTION BUKA/TUTUP KASIR (SHIFT) ==================== -->
+<div id="kasir-section-shift" class="content-area">
+    <div class="stats-grid" id="shift-ringkasan-aktif" style="display: none;">
+        <div class="stat-card" style="border-left-color: #2563eb;">
+            <div class="stat-icon bg-blue"><i class="fa-solid fa-sack-dollar"></i></div>
+            <div class="stat-info">
+                <h4>Modal Awal Laci</h4>
+                <h2 id="shift-stat-modal">Rp 0</h2>
+            </div>
+        </div>
+        <div class="stat-card" style="border-left-color: #16a34a;">
+            <div class="stat-icon bg-green"><i class="fa-solid fa-money-bill-wave"></i></div>
+            <div class="stat-info">
+                <h4>Penjualan Tunai (Shift Ini)</h4>
+                <h2 id="shift-stat-tunai">Rp 0</h2>
+            </div>
+        </div>
+        <div class="stat-card" style="border-left-color: #9333ea;">
+            <div class="stat-icon bg-purple"><i class="fa-solid fa-qrcode"></i></div>
+            <div class="stat-info">
+                <h4>Non-Tunai (QRIS/TF/VA)</h4>
+                <h2 id="shift-stat-nontunai">Rp 0</h2>
+            </div>
+        </div>
+        <div class="stat-card" style="border-left-color: #f59e0b;">
+            <div class="stat-icon" style="background: #fef3c7; color: #d97706;"><i class="fa-solid fa-vault"></i></div>
+            <div class="stat-info">
+                <h4>Estimasi Uang di Laci</h4>
+                <h2 id="shift-stat-estimasi">Rp 0</h2>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL BUKA KASIR -->
+    <div class="card" id="card-buka-shift" style="max-width: 550px; margin: 0 auto 20px auto;">
+        <h3><i class="fa-solid fa-door-open" style="color: #16a34a;"></i> Buka Shift Kasir</h3>
+        <p style="font-size: 13px; color: #64748b; margin-bottom: 15px;">
+            Masukkan nominal uang tunai (modal kembalian) yang tersedia di laci kasir sebelum memulai transaksi.
+        </p>
+        <div class="form-group">
+            <label>Modal Awal Laci (Rp)</label>
+            <input type="number" id="input-modal-awal-shift" class="form-control" placeholder="Contoh: 200000" min="0">
+        </div>
+        <div class="form-group">
+            <label>Catatan Shift (Opsional)</label>
+            <input type="text" id="input-catatan-buka-shift" class="form-control" placeholder="Contoh: Shift Pagi">
+        </div>
+        <button class="btn btn-success" style="width: 100%; padding: 12px; font-size: 15px;" onclick="prosesBukaShiftKasir()">
+            <i class="fa-solid fa-play"></i> Mulai Buka Kasir
+        </button>
+    </div>
+
+    <!-- PANEL TUTUP KASIR & UANG SETORAN -->
+    <div class="card" id="card-tutup-shift" style="display: none; max-width: 550px; margin: 0 auto 20px auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 10px; margin-bottom: 15px;">
+            <h3 style="margin: 0; border: none; padding: 0;"><i class="fa-solid fa-door-closed" style="color: #ef4444;"></i> Tutup Kasir & Hitung Setoran</h3>
+            <span class="badge-status bg-lunas" id="label-waktu-buka-shift">Shift Aktif</span>
+        </div>
+
+        <div style="background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 15px; font-size: 13px; line-height: 1.7;">
+            <div style="display: flex; justify-content: space-between;">
+                <span>Kasir Bertugas:</span> <b id="info-shift-kasir">-</b>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span>Modal Awal Laci:</span> <b id="info-shift-modal">Rp 0</b>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span>Total Transaksi Tunai:</span> <b id="info-shift-tunai" style="color: #16a34a;">Rp 0</b>
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span>Total Transaksi Non-Tunai:</span> <b id="info-shift-nontunai" style="color: #2563eb;">Rp 0</b>
+            </div>
+            <div style="display: flex; justify-content: space-between; border-top: 1px dashed #cbd5e1; margin-top: 6px; padding-top: 6px; font-size: 14px;">
+                <span>Seharusnya Uang Fisik di Laci:</span> <b id="info-shift-seharusnya" style="color: #0f172a;">Rp 0</b>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Total Uang Fisik Aktual di Laci / Setoran (Rp)</label>
+            <input type="number" id="input-uang-aktual-shift" class="form-control" placeholder="Hitung total uang tunai di laci..." oninput="hitungSelisihShift()" style="font-weight: bold; font-size: 16px;">
+        </div>
+
+        <div style="background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 13px; font-weight: bold; color: #475569;">Status Selisih Kas:</span>
+            <b id="info-shift-selisih" style="font-size: 15px; color: #64748b;">Rp 0 (Sesuai)</b>
+        </div>
+
+        <div class="form-group">
+            <label>Catatan Tutup Kasir / Setoran (Opsional)</label>
+            <input type="text" id="input-catatan-tutup-shift" class="form-control" placeholder="Contoh: Setor ke brankas / Owner">
+        </div>
+
+        <button class="btn btn-danger" style="width: 100%; padding: 12px; font-size: 15px;" onclick="prosesTutupShiftKasir()">
+            <i class="fa-solid fa-lock"></i> Tutup Kasir & Cetak Laporan Shift
+        </button>
+    </div>
+
+    <!-- RIWAYAT SHIFT & SETORAN -->
+    <div class="card">
+        <h3><i class="fa-solid fa-clock-rotate-left"></i> Riwayat Buka/Tutup Kasir & Setoran</h3>
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Waktu Buka - Tutup</th>
+                        <th>Kasir</th>
+                        <th>Modal Awal</th>
+                        <th>Omset Tunai</th>
+                        <th>Uang Setoran</th>
+                        <th>Selisih</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="tabel-riwayat-shift">
+                    <tr><td colspan="7" style="text-align: center; color: #94a3b8;">Memuat riwayat shift...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
         </div>
         <div class="side-panel" id="kasir-chatPanel">
             <div class="chat-header"><span>Komunikasi Internal</span><i class="fa-solid fa-xmark" onclick="togglePanel('kasir', 'chat')"></i></div>
@@ -1438,6 +1560,12 @@
                     <i class="fa-solid fa-crown" style="color: #d4af37;"></i> Perpanjang Masa Sewa
                 </a>
                 <a class="nav-item owner-nav" onclick="showSection('owner', 'pengaturan', this)"><i class="fa-solid fa-gear"></i> Pengaturan Sistem</a>
+                <a class="nav-item owner-nav" onclick="showSection('owner', 'shift', this)">
+                  <i class="fa-solid fa-cash-register" style="color: #10b981;"></i>
+                  <span>Shift & Setoran Kasir</span>
+                  <span id="badge-shift-aktif" style="display:none; margin-left:auto; background:rgba(16,185,129,0.2); color:#10b981; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:bold;">0 Aktif</span>
+                </a>
+
                 <a class="nav-item" onclick="copyLinkKaryawan()"><i class="fa-solid fa-share-nodes"></i> Bagikan Link Login</a>
             </div>
             <div class="logout-btn global-btnLogout"><i class="fa-solid fa-right-from-bracket"></i> Keluar</div>
@@ -1862,7 +1990,87 @@
                     </form>
                 </div>
             </div>
-        </div>
+
+        <!-- SECTION: LAPORAN SHIFT & SETORAN KASIR -->
+            <div id="owner-section-shift" class="content-area">
+              
+                <!-- Header & Filter -->
+                <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 15px;">
+                    <div>
+                        <h3 style="margin: 0;"><i class="fa-solid fa-cash-register" style="color: #10b981;"></i> Laporan Shift & Setoran Kasir</h3>
+                        <p style="font-size: 12px; color: #64748b; margin: 4px 0 0 0;">Pantau modal awal, omset tunai/non-tunai, uang fisik laci, dan selisih setoran kasir secara real-time.</p>
+                    </div>
+                    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+                        <input type="text" onfocus="(this.type='date')" onblur="if(!this.value)this.type='text'" placeholder="Filter Tanggal" id="filter-shift-tanggal" onchange="renderOwnerShiftList()" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px; min-width: 130px;">
+                        <select id="filter-shift-status" onchange="renderOwnerShiftList()" style="padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12px;">
+                            <option value="all">Semua Status</option>
+                            <option value="OPEN">Masih Buka (Aktif)</option>
+                            <option value="CLOSED">Sudah Tutup (Selesai)</option>
+                        </select>
+                        <button type="button" class="btn btn-dark btn-sm" onclick="resetFilterShiftOwner()">
+                            <i class="fa-solid fa-rotate"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Ringkasan KPI Shift -->
+                <div class="stats-grid">
+                    <div class="stat-card" style="border-left-color: #10b981;">
+                        <div class="stat-icon bg-green"><i class="fa-solid fa-cash-register"></i></div>
+                        <div class="stat-info">
+                            <h4>Shift Aktif Saat Ini</h4>
+                            <h2 id="stat-shift-aktif">0 Kasir</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="border-left-color: #2563eb;">
+                        <div class="stat-icon bg-blue"><i class="fa-solid fa-money-bill-transfer"></i></div>
+                        <div class="stat-info">
+                            <h4>Total Setoran Tunai</h4>
+                            <h2 id="stat-shift-tunai">Rp 0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="border-left-color: #0284c7;">
+                        <div class="stat-icon bg-blue"><i class="fa-solid fa-qrcode"></i></div>
+                        <div class="stat-info">
+                            <h4>Total Omset Non-Tunai</h4>
+                            <h2 id="stat-shift-nontunai">Rp 0</h2>
+                        </div>
+                    </div>
+                    <div class="stat-card" style="border-left-color: #f59e0b;">
+                        <div class="stat-icon" style="background: #fef3c7; color: #d97706;"><i class="fa-solid fa-scale-unbalanced"></i></div>
+                        <div class="stat-info">
+                            <h4>Akumulasi Selisih Kas</h4>
+                            <h2 id="stat-shift-selisih">Rp 0</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabel Data Shift -->
+                <div class="card">
+                    <div class="table-responsive">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Kasir & Waktu</th>
+                                    <th>Status</th>
+                                    <th>Modal Awal</th>
+                                    <th>Omset Tunai</th>
+                                    <th>Non-Tunai</th>
+                                    <th>Fisik Laci</th>
+                                    <th>Selisih</th>
+                                    <th>Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-owner-shift">
+                                <tr>
+                                    <td colspan="8" style="text-align: center; color: #94a3b8;">Memuat data shift kasir...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+    </div>
         <div class="side-panel" id="owner-chatPanel">
             <div class="chat-header"><span>Inbox Karyawan</span><i class="fa-solid fa-xmark" onclick="togglePanel('owner', 'chat')"></i></div>
             <div class="chat-room" id="owner-chatRoom" style="display:flex;">
@@ -2233,6 +2441,7 @@
 
     <div id="print-struk-thermal" class="print-container format-thermal"></div>
     <div id="print-struk-a4" class="print-container format-a4"></div>
+    <div id="print-struk-shift" class="print-container format-thermal"></div>
 
     <!-- ==================== MODAL KARTU MEMBER ==================== -->
     <div id="modalMemberCard" class="modal-wrapper" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 9999; justify-content: center; align-items: center;">
@@ -2354,8 +2563,8 @@
 
             const titles = {
                 admin: { 'dashboard': 'Dashboard Admin', 'barang': 'Data Barang', 'pengiriman': 'Kelola Surat Jalan', 'absen': 'Absensi', 'supliyer': 'Data Supliyer', 'po-sales': 'PO Sales', 'masuk': 'Barang Masuk', 'keluar': 'Barang Keluar', 'invoice': 'Invoice Lunas' },
-                kasir: { 'dashboard': 'Dashboard Omset', 'barang': 'Data Barang', 'nota': 'Buat Nota', 'scan': 'Scan Barcode', 'penjualan': 'Data Penjualan', 'pelanggan': 'Data Pelanggan', 'member': 'Cetak Kartu Member', 'po': 'Request Order', 'ppob-kasir': 'Transaksi PPOB', 'absen': 'Absensi' },
-                owner: { 'dashboard': 'Dashboard Utama', 'laporan': 'Laporan Penjualan', 'karyawan': 'Data Karyawan', 'absen': 'Data Absensi', 'penggajian': 'Data Penggajian', 'supliyer': 'Data Supliyer & Tagihan', 'pengaturan-member': 'Pengaturan Benefit Member', 'chatsaas': 'Chat Super Admin', 'produk-ppob-toko': 'Pengaturan Harga PPOB', 'perpanjangan': 'Perpanjang Masa Sewa', 'pengaturan': 'Pengaturan Sistem' },
+                kasir: { 'dashboard': 'Dashboard Omset', 'barang': 'Data Barang', 'nota': 'Buat Nota', 'scan': 'Scan Barcode', 'penjualan': 'Data Penjualan', 'pelanggan': 'Data Pelanggan', 'member': 'Cetak Kartu Member', 'po': 'Request Order', 'ppob-kasir': 'Transaksi PPOB', 'absen': 'Absensi',  'shift': 'Buka/Tutup Kasir (Shift)' },
+                owner: { 'dashboard': 'Dashboard Utama', 'laporan': 'Laporan Penjualan', 'karyawan': 'Data Karyawan', 'absen': 'Data Absensi', 'penggajian': 'Data Penggajian', 'supliyer': 'Data Supliyer & Tagihan', 'pengaturan-member': 'Pengaturan Benefit Member', 'chatsaas': 'Chat Super Admin', 'produk-ppob-toko': 'Pengaturan Harga PPOB', 'perpanjangan': 'Perpanjang Masa Sewa', 'pengaturan': 'Pengaturan Sistem',  'shift': 'Laporan Shift & Setoran Kasir' },
                 delivery: { 'dashboard': 'Data Pengiriman Saya', 'absen': 'Absensi Kehadiran' },
                 superadmin: { 'klien': 'Kelola Lisensi Klien', 'ppob': 'Kelola Produk PPOB Pusat', 'deposit': 'Monitoring Saldo Klien', 'statistik': 'Statistik & Pendapatan SaaS', 'info': 'Informasi Ekosistem SaaS', 'chatklien': 'Chat & Bukti Transfer' }
             };
@@ -3260,6 +3469,7 @@
                             jalankanChatSaaS(); 
                             jalankanPPOBOwner();
                             muatAturanMemberSystem();
+                            jalankanSinkronisasiShiftOwner();
                         }
                         else if (userData.role === 'admin') { 
                             switchView('admin'); 
@@ -3269,6 +3479,7 @@
                             switchView('kasir');
                             muatAturanMemberSystem();
                             jalankanSinkronisasiKasir();
+                            jalankanSinkronisasiShiftKasir();
                             if(userData.role === 'sales') {
                                 document.getElementById('roleSimulator').value = 'sales';
                                 ubahRoleSimulator(); 
@@ -6276,6 +6487,437 @@
                 reader.readAsDataURL(file);
             }
         });
+      // =========================================================
+// --- FITUR BUKA/TUTUP KASIR (SHIFT & UANG SETORAN) ---
+// =========================================================
+window.shiftAktifSekarang = null;
+window.dataRiwayatShiftGlobal = [];
+
+window.jalankanSinkronisasiShiftKasir = function() {
+    if (!window.bos_id || !userData) return;
+
+    const qShift = query(collection(db, "shifts"), where("bos_id", "==", window.bos_id));
+    onSnapshot(qShift, (snapshot) => {
+        window.dataRiwayatShiftGlobal = [];
+        window.shiftAktifSekarang = null;
+
+        snapshot.forEach(docSnap => {
+            const d = { id: docSnap.id, ...docSnap.data() };
+            window.dataRiwayatShiftGlobal.push(d);
+            if (d.status === 'OPEN' && d.kasir === userData.nama) {
+                window.shiftAktifSekarang = d;
+            }
+        });
+
+        window.dataRiwayatShiftGlobal.sort((a, b) => (b.waktu_buka?.toMillis() || 0) - (a.waktu_buka?.toMillis() || 0));
+        updateTampilanShiftKasir();
+        renderTabelRiwayatShift();
+    });
+
+    // Update otomatis perhitungan omset jika ada transaksi baru saat shift terbuka
+    onSnapshot(query(collection(db, "transaksi"), where("bos_id", "==", window.bos_id)), () => {
+        if (window.shiftAktifSekarang) {
+            updateTampilanShiftKasir();
+        }
+    });
+};
+
+window.hitungOmsetShiftBerjalan = function(shiftObj) {
+    if (!shiftObj) return { tunai: 0, nonTunai: 0, jumlahTrx: 0 };
+    const waktuMulaiMs = shiftObj.waktu_buka?.toMillis ? shiftObj.waktu_buka.toMillis() : new Date(shiftObj.waktu_buka).getTime();
+    const waktuSelesaiMs = shiftObj.waktu_tutup?.toMillis ? shiftObj.waktu_tutup.toMillis() : Date.now();
+
+    let tunai = 0;
+    let nonTunai = 0;
+    let jumlahTrx = 0;
+
+    (window.dataTransaksiGlobal || []).forEach(trx => {
+        if (trx.kasir !== shiftObj.kasir || !trx.waktu) return;
+        const trxMs = trx.waktu.toMillis ? trx.waktu.toMillis() : new Date(trx.waktu).getTime();
+        if (trxMs >= waktuMulaiMs && trxMs <= waktuSelesaiMs) {
+            jumlahTrx++;
+            const metode = (trx.metode_pembayaran || 'Tunai').toLowerCase();
+            if (metode.includes('tunai') || metode.includes('cash')) {
+                tunai += parseInt(trx.total || 0);
+            } else {
+                nonTunai += parseInt(trx.total || 0);
+            }
+        }
+    });
+
+    return { tunai, nonTunai, jumlahTrx };
+};
+
+window.updateTampilanShiftKasir = function() {
+    const ringkasanEl = document.getElementById('shift-ringkasan-aktif');
+    const cardBuka = document.getElementById('card-buka-shift');
+    const cardTutup = document.getElementById('card-tutup-shift');
+    if (!ringkasanEl || !cardBuka || !cardTutup) return;
+
+    if (!window.shiftAktifSekarang) {
+        ringkasanEl.style.display = 'none';
+        cardBuka.style.display = 'block';
+        cardTutup.style.display = 'none';
+        return;
+    }
+
+    const s = window.shiftAktifSekarang;
+    const omset = hitungOmsetShiftBerjalan(s);
+    const modalAwal = parseInt(s.modal_awal || 0);
+    const estimasiLaci = modalAwal + omset.tunai;
+
+    ringkasanEl.style.display = 'grid';
+    cardBuka.style.display = 'none';
+    cardTutup.style.display = 'block';
+
+    document.getElementById('shift-stat-modal').innerText = `Rp ${modalAwal.toLocaleString('id-ID')}`;
+    document.getElementById('shift-stat-tunai').innerText = `Rp ${omset.tunai.toLocaleString('id-ID')}`;
+    document.getElementById('shift-stat-nontunai').innerText = `Rp ${omset.nonTunai.toLocaleString('id-ID')}`;
+    document.getElementById('shift-stat-estimasi').innerText = `Rp ${estimasiLaci.toLocaleString('id-ID')}`;
+
+    const waktuBukaStr = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';
+    document.getElementById('label-waktu-buka-shift').innerText = `Buka: ${waktuBukaStr}`;
+    document.getElementById('info-shift-kasir').innerText = s.kasir;
+    document.getElementById('info-shift-modal').innerText = `Rp ${modalAwal.toLocaleString('id-ID')}`;
+    document.getElementById('info-shift-tunai').innerText = `Rp ${omset.tunai.toLocaleString('id-ID')}`;
+    document.getElementById('info-shift-nontunai').innerText = `Rp ${omset.nonTunai.toLocaleString('id-ID')}`;
+    document.getElementById('info-shift-seharusnya').innerText = `Rp ${estimasiLaci.toLocaleString('id-ID')}`;
+
+    window.estimasiUangLaciShift = estimasiLaci;
+    hitungSelisihShift();
+};
+
+window.hitungSelisihShift = function() {
+    const aktualInput = document.getElementById('input-uang-aktual-shift');
+    const selisihEl = document.getElementById('info-shift-selisih');
+    if (!aktualInput || !selisihEl) return;
+
+    const seharusnya = window.estimasiUangLaciShift || 0;
+    const aktual = parseInt(aktualInput.value) || 0;
+    const selisih = aktual - seharusnya;
+
+    if (aktualInput.value === '') {
+        selisihEl.innerText = 'Rp 0';
+        selisihEl.style.color = '#64748b';
+    } else if (selisih === 0) {
+        selisihEl.innerText = 'Rp 0 (Sesuai / Pas)';
+        selisihEl.style.color = '#16a34a';
+    } else if (selisih > 0) {
+        selisihEl.innerText = `+Rp ${selisih.toLocaleString('id-ID')} (Lebih)`;
+        selisihEl.style.color = '#2563eb';
+    } else {
+        selisihEl.innerText = `-Rp ${Math.abs(selisih).toLocaleString('id-ID')} (Kurang)`;
+        selisihEl.style.color = '#ef4444';
+    }
+};
+
+window.prosesBukaShiftKasir = async function() {
+    const modalAwal = parseInt(document.getElementById('input-modal-awal-shift').value);
+    const catatan = document.getElementById('input-catatan-buka-shift').value.trim();
+
+    if (isNaN(modalAwal) || modalAwal < 0) {
+        return Swal.fire('Wajib Diisi!', 'Masukkan nominal modal awal laci kasir (isi 0 jika laci kosong).', 'warning');
+    }
+
+    try {
+        await addDoc(collection(db, "shifts"), {
+            bos_id: window.bos_id,
+            kasir: userData.nama,
+            role: userData.role,
+            modal_awal: modalAwal,
+            catatan_buka: catatan || '-',
+            status: 'OPEN',
+            waktu_buka: new Date()
+        });
+
+        document.getElementById('input-modal-awal-shift').value = '';
+        document.getElementById('input-catatan-buka-shift').value = '';
+        Swal.fire('Kasir Dibuka!', `Shift dimulai dengan modal awal Rp ${modalAwal.toLocaleString('id-ID')}.`, 'success');
+    } catch (e) {
+        Swal.fire('Error', e.message, 'error');
+    }
+};
+
+window.prosesTutupShiftKasir = async function() {
+    if (!window.shiftAktifSekarang) return;
+    const aktualRaw = document.getElementById('input-uang-aktual-shift').value;
+    if (aktualRaw === '') {
+        return Swal.fire('Wajib Diisi!', 'Hitung dan masukkan total uang fisik aktual di laci sebelum menutup kasir.', 'warning');
+    }
+
+    const uangAktual = parseInt(aktualRaw) || 0;
+    const catatanTutup = document.getElementById('input-catatan-tutup-shift').value.trim();
+    const s = window.shiftAktifSekarang;
+    const omset = hitungOmsetShiftBerjalan(s);
+    const modalAwal = parseInt(s.modal_awal || 0);
+    const seharusnya = modalAwal + omset.tunai;
+    const selisih = uangAktual - seharusnya;
+
+    const konfirmasi = await Swal.fire({
+        title: 'Tutup Shift Kasir?',
+        html: `
+            <div style="text-align:left; font-size:13px; line-height:1.6;">
+                <p>Modal Awal: <b>Rp ${modalAwal.toLocaleString('id-ID')}</b></p>
+                <p>Penjualan Tunai: <b>Rp ${omset.tunai.toLocaleString('id-ID')}</b></p>
+                <p>Seharusnya di Laci: <b>Rp ${seharusnya.toLocaleString('id-ID')}</b></p>
+                <p>Uang Setoran Aktual: <b>Rp ${uangAktual.toLocaleString('id-ID')}</b></p>
+                <p>Selisih: <b style="color:${selisih < 0 ? '#ef4444' : '#16a34a'};">Rp ${selisih.toLocaleString('id-ID')}</b></p>
+            </div>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        confirmButtonText: 'Ya, Tutup & Cetak Struk',
+        cancelButtonText: 'Batal'
+    });
+
+    if (!konfirmasi.isConfirmed) return;
+
+    try {
+        const waktuTutup = new Date();
+        await updateDoc(doc(db, "shifts", s.id), {
+            status: 'CLOSED',
+            waktu_tutup: waktuTutup,
+            omset_tunai: omset.tunai,
+            omset_nontunai: omset.nonTunai,
+            total_transaksi: omset.jumlahTrx,
+            seharusnya_laci: seharusnya,
+            uang_aktual: uangAktual,
+            selisih: selisih,
+            catatan_tutup: catatanTutup || '-'
+        });
+
+        document.getElementById('input-uang-aktual-shift').value = '';
+        document.getElementById('input-catatan-tutup-shift').value = '';
+
+        cetakStrukShift({
+            ...s,
+            waktu_tutup: { toDate: () => waktuTutup },
+            omset_tunai: omset.tunai,
+            omset_nontunai: omset.nonTunai,
+            total_transaksi: omset.jumlahTrx,
+            seharusnya_laci: seharusnya,
+            uang_aktual: uangAktual,
+            selisih: selisih,
+            catatan_tutup: catatanTutup || '-'
+        });
+    } catch (e) {
+        Swal.fire('Error', e.message, 'error');
+    }
+};
+
+function renderTabelRiwayatShift() {
+    const tbody = document.getElementById('tabel-riwayat-shift');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    if (window.dataRiwayatShiftGlobal.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8;">Belum ada riwayat shift kasir.</td></tr>';
+        return;
+    }
+
+    window.dataRiwayatShiftGlobal.forEach(s => {
+        const tglBuka = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+        const tglTutup = s.waktu_tutup?.toDate ? new Date(s.waktu_tutup.toDate()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Aktif';
+        const isClosed = s.status === 'CLOSED';
+        const omsetTunai = isClosed ? (s.omset_tunai || 0) : hitungOmsetShiftBerjalan(s).tunai;
+        const setoran = isClosed ? `Rp ${(s.uang_aktual || 0).toLocaleString('id-ID')}` : '<span class="badge-status bg-pending">Sedang Jalan</span>';
+        const selisihVal = s.selisih || 0;
+        const selisihHtml = !isClosed ? '-' : `<b style="color:${selisihVal < 0 ? '#ef4444' : '#16a34a'};">Rp ${selisihVal.toLocaleString('id-ID')}</b>`;
+        const tombolStruk = isClosed ? `<button class="btn btn-dark btn-sm" onclick="cetakStrukShiftById('${s.id}')"><i class="fa-solid fa-print"></i></button>` : '-';
+
+        tbody.innerHTML += `
+            <tr>
+                <td>${tglBuka} - ${tglTutup}</td>
+                <td><b>${s.kasir}</b></td>
+                <td>Rp ${(s.modal_awal || 0).toLocaleString('id-ID')}</td>
+                <td>Rp ${omsetTunai.toLocaleString('id-ID')}</td>
+                <td>${setoran}</td>
+                <td>${selisihHtml}</td>
+                <td>${tombolStruk}</td>
+            </tr>
+        `;
+    });
+}
+
+// --- SINKRONISASI & LAPORAN SHIFT UNTUK OWNER ---
+window.dataShiftOwnerGlobal = [];
+
+window.jalankanSinkronisasiShiftOwner = function() {
+    if (!window.bos_id) return;
+    const qShift = query(collection(db, "shifts"), where("bos_id", "==", window.bos_id));
+    onSnapshot(qShift, (snapshot) => {
+        window.dataShiftOwnerGlobal = [];
+        snapshot.forEach(docSnap => {
+            window.dataShiftOwnerGlobal.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        window.dataShiftOwnerGlobal.sort((a, b) => (b.waktu_buka?.toMillis() || 0) - (a.waktu_buka?.toMillis() || 0));
+        renderOwnerShiftList();
+    });
+};
+
+window.renderOwnerShiftList = function() {
+    const tbody = document.getElementById('tbody-owner-shift');
+    if (!tbody) return;
+
+    const filterTgl = document.getElementById('filter-shift-tanggal')?.value || '';
+    const filterStatus = document.getElementById('filter-shift-status')?.value || 'all';
+
+    let jumlahAktif = 0;
+    let totalSetoranTunai = 0;
+    let totalOmsetNonTunai = 0;
+    let totalSelisih = 0;
+
+    tbody.innerHTML = '';
+    let countTampil = 0;
+
+    window.dataShiftOwnerGlobal.forEach(s => {
+        const isClosed = s.status === 'CLOSED';
+        if (!isClosed) jumlahAktif++;
+
+        const omset = isClosed 
+            ? { tunai: s.omset_tunai || 0, nonTunai: s.omset_nontunai || 0 } 
+            : hitungOmsetShiftBerjalan(s);
+
+        const modalAwal = parseInt(s.modal_awal || 0);
+        const fisikLaci = isClosed ? (s.uang_aktual || 0) : (modalAwal + omset.tunai);
+        const selisih = isClosed ? (s.selisih || 0) : 0;
+
+        if (isClosed) {
+            totalSetoranTunai += fisikLaci;
+            totalSelisih += selisih;
+        }
+        totalOmsetNonTunai += omset.nonTunai;
+
+        // Filter tampilan tabel
+        if (filterStatus !== 'all' && s.status !== filterStatus) return;
+        if (filterTgl && s.waktu_buka?.toDate) {
+            const d = s.waktu_buka.toDate();
+            const tglStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (tglStr !== filterTgl) return;
+        }
+
+        countTampil++;
+        const tglBuka = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+        const tglTutup = s.waktu_tutup?.toDate ? new Date(s.waktu_tutup.toDate()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Sekarang';
+        const statusBadge = isClosed 
+            ? '<span class="badge-status bg-lunas">Tutup (Selesai)</span>' 
+            : '<span class="badge-status bg-pending">Buka (Aktif)</span>';
+        const selisihColor = selisih < 0 ? '#ef4444' : (selisih > 0 ? '#2563eb' : '#16a34a');
+
+        tbody.innerHTML += `
+            <tr>
+                <td><b>${s.kasir}</b><br><small style="color:#64748b;">${tglBuka} - ${tglTutup}</small></td>
+                <td>${statusBadge}</td>
+                <td>Rp ${modalAwal.toLocaleString('id-ID')}</td>
+                <td>Rp ${omset.tunai.toLocaleString('id-ID')}</td>
+                <td>Rp ${omset.nonTunai.toLocaleString('id-ID')}</td>
+                <td><b>Rp ${fisikLaci.toLocaleString('id-ID')}</b></td>
+                <td><b style="color:${selisihColor};">${isClosed ? 'Rp ' + selisih.toLocaleString('id-ID') : '-'}</b></td>
+                <td>
+                    <button class="btn btn-dark btn-sm" onclick="cetakStrukShiftById('${s.id}')" title="Cetak Laporan Shift">
+                        <i class="fa-solid fa-print"></i> Struk
+                    </button>
+                </td>
+            </tr>
+        `;
+    });
+
+    if (countTampil === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #94a3b8;">Tidak ada data shift yang sesuai filter.</td></tr>';
+    }
+
+    // Update KPI Cards & Badge Sidebar Owner
+    if (document.getElementById('stat-shift-aktif')) document.getElementById('stat-shift-aktif').innerText = `${jumlahAktif} Kasir`;
+    if (document.getElementById('stat-shift-tunai')) document.getElementById('stat-shift-tunai').innerText = `Rp ${totalSetoranTunai.toLocaleString('id-ID')}`;
+    if (document.getElementById('stat-shift-nontunai')) document.getElementById('stat-shift-nontunai').innerText = `Rp ${totalOmsetNonTunai.toLocaleString('id-ID')}`;
+    if (document.getElementById('stat-shift-selisih')) document.getElementById('stat-shift-selisih').innerText = `Rp ${totalSelisih.toLocaleString('id-ID')}`;
+
+    const badgeSidebar = document.getElementById('badge-shift-aktif');
+    if (badgeSidebar) {
+        if (jumlahAktif > 0) {
+            badgeSidebar.style.display = 'inline-block';
+            badgeSidebar.innerText = `${jumlahAktif} Aktif`;
+        } else {
+            badgeSidebar.style.display = 'none';
+        }
+    }
+};
+
+window.resetFilterShiftOwner = function() {
+    const tglEl = document.getElementById('filter-shift-tanggal');
+    const statusEl = document.getElementById('filter-shift-status');
+    if (tglEl) { tglEl.value = ''; tglEl.type = 'text'; }
+    if (statusEl) statusEl.value = 'all';
+    renderOwnerShiftList();
+};
+
+// --- CETAK STRUK LAPORAN SHIFT ---
+window.cetakStrukShiftById = function(shiftId) {
+    const sumber = window.dataShiftOwnerGlobal.length > 0 ? window.dataShiftOwnerGlobal : window.dataRiwayatShiftGlobal;
+    const s = sumber.find(item => item.id === shiftId);
+    if (s) cetakStrukShift(s);
+};
+
+window.cetakStrukShift = function(s) {
+    const isClosed = s.status === 'CLOSED';
+    const omset = isClosed 
+        ? { tunai: s.omset_tunai || 0, nonTunai: s.omset_nontunai || 0, jumlahTrx: s.total_transaksi || 0 } 
+        : hitungOmsetShiftBerjalan(s);
+
+    const modalAwal = parseInt(s.modal_awal || 0);
+    const seharusnya = isClosed ? (s.seharusnya_laci || (modalAwal + omset.tunai)) : (modalAwal + omset.tunai);
+    const aktual = isClosed ? (s.uang_aktual || 0) : seharusnya;
+    const selisih = isClosed ? (s.selisih || 0) : 0;
+
+    const waktuBuka = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleString('id-ID') : '-';
+    const waktuTutup = s.waktu_tutup?.toDate ? new Date(s.waktu_tutup.toDate()).toLocaleString('id-ID') : 'Masih Aktif';
+
+    const strukShiftHtml = `
+        <div class="print-header">
+            <h1>${window.namaToko}</h1>
+            <p>${window.alamatUsaha}</p>
+        </div>
+        <div class="print-line"></div>
+        <div style="text-align:center;">
+            <h2 style="font-size: 15px;">LAPORAN SHIFT & SETORAN KASIR</h2>
+            <p style="font-size: 11px;">Status: ${isClosed ? 'TUTUP KASIR' : 'SHIFT BERJALAN'}</p>
+        </div>
+        <div class="print-line"></div>
+        <div class="print-info">
+            <p>Kasir   : <b>${s.kasir}</b></p>
+            <p>Buka    : ${waktuBuka}</p>
+            <p>Tutup   : ${waktuTutup}</p>
+            <p>Jml Trx : ${omset.jumlahTrx} Transaksi</p>
+        </div>
+        <div class="print-line"></div>
+        <div class="print-info" style="line-height: 1.7;">
+            <p>Modal Awal Laci   : Rp ${modalAwal.toLocaleString('id-ID')}</p>
+            <p>Penjualan Tunai   : Rp ${omset.tunai.toLocaleString('id-ID')}</p>
+            <p>Penjualan NonTunai: Rp ${omset.nonTunai.toLocaleString('id-ID')}</p>
+            <div class="print-line"></div>
+            <p><b>Seharusnya Laci   : Rp ${seharusnya.toLocaleString('id-ID')}</b></p>
+            <p><b>Uang Fisik Setoran: Rp ${aktual.toLocaleString('id-ID')}</b></p>
+            <p><b>Selisih Kas       : Rp ${selisih.toLocaleString('id-ID')}</b></p>
+        </div>
+        <div class="print-line"></div>
+        <div class="print-info">
+            <p>Catatan Buka : ${s.catatan_buka || '-'}</p>
+            <p>Catatan Tutup: ${s.catatan_tutup || '-'}</p>
+        </div>
+        <div class="print-line"></div>
+        <div class="print-footer">
+            <p>Tanda Tangan Kasir & Penerima Setoran</p>
+            <br><br>
+            <p>( ${s.kasir} ) &nbsp;&nbsp;&nbsp;&nbsp; ( ${window.namaToko} )</p>
+        </div>
+    `;
+
+    document.getElementById('print-struk-thermal').innerHTML = strukShiftHtml;
+    document.getElementById('print-struk-a4').innerHTML = strukShiftHtml;
+    window.targetPrintId = 'print-struk-thermal';
+    eksekusiPrint();
+};
     </script>
 </body>
 </html>
