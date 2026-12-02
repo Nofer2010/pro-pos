@@ -2537,7 +2537,10 @@
         }
 
       function showSection(role, sectionId, element) {
-    if (role === 'kasir' && sectionId === 'nota') {
+    
+    const isRoleKasirMurni = (window.userData && window.userData.role === 'kasir');
+    
+    if (role === 'kasir' && sectionId === 'nota' && isRoleKasirMurni) {
         if (!window.shiftAktifSekarang) {
             Swal.fire({
                 icon: 'warning',
@@ -2553,7 +2556,6 @@
             return;
         }
     }
-
             const lockedSections = ['penggajian', 'pengaturan-member', 'produk-ppob-toko', 'pengaturan', 'member', 'ppob-kasir', 'dashboard-sales'];
             
             if (lockedSections.includes(sectionId) && !window.isPremiumUser) {
@@ -2665,9 +2667,19 @@
             const role = document.getElementById('roleSimulator').value;
             const btn = document.getElementById('btnBayarKasir');
             const alertMsg = document.getElementById('alertRoleKasir');
-            if(role === 'sales') { btn.disabled = true; alertMsg.style.display = 'block'; } 
-            else { btn.disabled = false; alertMsg.style.display = 'none'; }
+            const menuShift = document.querySelector('#kasir-sidebar a[onclick*="\'shift\'"]');
+
+            if (role === 'sales') {
+                btn.disabled = true;
+                alertMsg.style.display = 'block';
+                if (menuShift) menuShift.style.display = 'none';
+            } else {
+                btn.disabled = false;
+                alertMsg.style.display = 'none';
+                if (menuShift) menuShift.style.display = 'flex';
+            }
         }
+
         
         function cetakBarcodePending(noNota) {
             JsBarcode("#barcodeSvg", noNota, { format: "CODE128", width: 2, height: 50, displayValue: true, fontSize: 14 });
@@ -3492,16 +3504,23 @@
                             switchView('admin'); 
                             jalankanSinkronisasiAdminOwner(); 
                         }
-                        else if (userData.role === 'kasir' || userData.role === 'sales') {
-                            switchView('kasir');
-                            muatAturanMemberSystem();
-                            jalankanSinkronisasiKasir();
-                            jalankanSinkronisasiShiftKasir();
-                            if(userData.role === 'sales') {
-                                document.getElementById('roleSimulator').value = 'sales';
-                                ubahRoleSimulator(); 
-                            }
-                        }
+                                        else if (userData.role === 'kasir' || userData.role === 'sales') {
+                    switchView('kasir');
+                    muatAturanMemberSystem();
+                    jalankanSinkronisasiKasir();
+
+                    const menuShift = document.querySelector('#kasir-sidebar a[onclick*="\'shift\'"]');
+
+                    if (userData.role === 'kasir') {
+                        jalankanSinkronisasiShiftKasir();
+                        if (menuShift) menuShift.style.display = 'flex';
+                    } else if (userData.role === 'sales') {
+                        if (menuShift) menuShift.style.display = 'none';
+                        document.getElementById('roleSimulator').value = 'sales';
+                        ubahRoleSimulator();
+                    }
+                }
+
                         else if (userData.role === 'delivery') {
                             switchView('delivery');
                             jalankanSinkronisasiDelivery();
