@@ -2561,8 +2561,8 @@
             if (lockedSections.includes(sectionId) && !window.isPremiumUser) {
                 Swal.fire({
                     icon: 'lock',
-                    title: 'Fitur Terkunci (Trial)',
-                    text: 'Fitur ini hanya tersedia untuk pengguna Premium. Silakan perpanjang masa sewa untuk membuka semua akses.',
+                    title: 'Fitur Terkunci',
+                    text: 'Fitur ini hanya tersedia untuk pengguna Premium ( 5 Tahun ). Silahkan pilih paket 5 tahun sewa untuk membuka semua akses.',
                     confirmButtonText: 'Upgrade Sekarang',
                     showCancelButton: true,
                     cancelButtonText: 'Nanti Saja'
@@ -3449,10 +3449,20 @@
                         const ownerSnap = await getDoc(doc(db, "users", window.bos_id));
                         if(ownerSnap.exists()) {
                             const ownerData = ownerSnap.data();
+                          
                             window.isPremiumUser = false;
-                            if (ownerData.tipe_lisensi === "permanen" || (ownerData.nominal_bayar && ownerData.nominal_bayar > 0)) {
+                            window.isTrialUser = false;
+
+                            // Cek apakah tipe lisensi permanen ATAU durasi sewa minimal 60 bulan (5 tahun)
+                            const durasiSewa = parseInt(ownerData.durasi_bulan) || 0;
+                            const nominalBayar = parseInt(ownerData.nominal_bayar) || 0;
+                            if (ownerData.tipe_lisensi === "permanen" || durasiSewa >= 60) {
                                 window.isPremiumUser = true;
+                            } else if ((ownerData.tipe_lisensi || "sewa") === "sewa" && durasiSewa === 0 && nominalBayar === 0) {
+                                // Akun murni Free Trial 7 Hari (belum pernah bayar/aktivasi paket sewa)
+                                window.isTrialUser = true;
                             }
+
                             const tipeLisensi = ownerData.tipe_lisensi || "sewa";
                             const batasWaktuSewa = ownerData.batas_waktu;
 
@@ -3887,7 +3897,7 @@
 
         document.getElementById('formTambahPegawai')?.addEventListener('submit', async (e) => {
             e.preventDefault();
-            if (!window.isPremiumUser && window.dataKaryawanGlobal && window.dataKaryawanGlobal.length >= 3) {
+            if (window.isTrialUser && window.dataKaryawanGlobal && window.dataKaryawanGlobal.length >= 3) {
                 Swal.fire('Limit Tercapai', 'Versi Free Trial hanya dapat mendaftarkan maksimal 3 Karyawan. Upgrade aplikasi untuk kuota karyawan tanpa batas!', 'warning');
                 return;
             }
@@ -5094,22 +5104,26 @@
                     let tipeFinal = 'sewa';
                     let batasWaktuBaru = new Date().toISOString();
                     let labelPaket = 'Sewa';
+                    let durasiBulanFinal = 0;
 
                     if (formValues.pilihan === 'permanen') {
                         tipeFinal = 'permanen';
                         labelPaket = 'Permanen';
+                        durasiBulanFinal = 999;
                     } else {
                         const bulanTambah = parseInt(formValues.pilihan.split('_')[1]);
                         const tglExp = new Date();
                         tglExp.setMonth(tglExp.getMonth() + bulanTambah);
                         batasWaktuBaru = tglExp.toISOString();
                         labelPaket = `Sewa ${bulanTambah} Bulan`;
+                        durasiBulanFinal = bulanTambah;
                     }
 
                     await updateDoc(doc(db, "users", klienId), {
                         tipe_lisensi: tipeFinal,
                         batas_waktu: batasWaktuBaru,
-                        nominal_bayar: formValues.nominal
+                        nominal_bayar: formValues.nominal,
+                        durasi_bulan: durasiBulanFinal
                     });
 
                     if (formValues.nominal > 0) {
@@ -5482,7 +5496,7 @@
         };
 
         window.simpanBarangKeFirebase = async function() {
-            if (!window.isPremiumUser && daftarBarang && daftarBarang.length >= 10) {
+            if (window.isTrialUser && daftarBarang && daftarBarang.length >= 10) {
                 Swal.fire('Limit Tercapai', 'Versi Free Trial hanya dapat menyimpan maksimal 10 Produk. Upgrade aplikasi untuk kuota produk tanpa batas!', 'warning');
                 return;
             }
@@ -5714,7 +5728,7 @@
     }
 
             if (keranjang.length === 0) return Swal.fire('Kosong', 'Keranjang kosong!', 'warning');
-            if (!window.isPremiumUser && window.dataTransaksiGlobal && window.dataTransaksiGlobal.length >= 20) {
+            if (window.isTrialUser && window.dataTransaksiGlobal && window.dataTransaksiGlobal.length >= 20) {
                 Swal.fire('Limit Tercapai', 'Versi Free Trial hanya dapat memproses maksimal 20 Transaksi. Upgrade aplikasi untuk melanjutkan!', 'warning');
                 return;
             }
