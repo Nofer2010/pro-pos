@@ -2536,7 +2536,24 @@
             overlay.style.display = sidebar.classList.contains('show') ? 'block' : 'none';
         }
 
-        function showSection(role, sectionId, element) {
+      function showSection(role, sectionId, element) {
+    if (role === 'kasir' && sectionId === 'nota') {
+        if (!window.shiftAktifSekarang) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Kasir Belum Dibuka!',
+                text: 'Anda wajib melakukan Buka Kasir & input modal awal laci terlebih dahulu sebelum membuat nota.',
+                confirmButtonText: 'Buka Kasir Sekarang',
+                confirmButtonColor: '#2563eb'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    showSection('kasir', 'shift');
+                }
+            });
+            return;
+        }
+    }
+
             const lockedSections = ['penggajian', 'pengaturan-member', 'produk-ppob-toko', 'pengaturan', 'member', 'ppob-kasir', 'dashboard-sales'];
             
             if (lockedSections.includes(sectionId) && !window.isPremiumUser) {
@@ -2818,7 +2835,7 @@
         const appPegawai = initializeApp(firebaseConfig, "AppPegawai");
         const authPegawai = getAuth(appPegawai);
 
-        let userData = null;
+        window.userData = null;
         let daftarBarang = [];
         let keranjang = [];
         let streamActive = null;
@@ -5665,6 +5682,18 @@
         window.hapusPending = async function(id) { await deleteDoc(doc(db, "pending", id)); };
 
         window.prosesPembayaran = function() {
+              if (userData && userData.role === 'kasir' && !window.shiftAktifSekarang) {
+                Swal.fire({
+                icon: 'error',
+            title: 'Akses Ditolak',
+            text: 'Status shift kasir masih TUTUP. Silakan buka shift terlebih dahulu.',
+            confirmButtonText: 'Ke Menu Shift'
+        }).then(() => {
+            showSection('kasir', 'shift');
+        });
+        return;
+    }
+
             if (keranjang.length === 0) return Swal.fire('Kosong', 'Keranjang kosong!', 'warning');
             if (!window.isPremiumUser && window.dataTransaksiGlobal && window.dataTransaksiGlobal.length >= 20) {
                 Swal.fire('Limit Tercapai', 'Versi Free Trial hanya dapat memproses maksimal 20 Transaksi. Upgrade aplikasi untuk melanjutkan!', 'warning');
@@ -6512,6 +6541,22 @@ window.jalankanSinkronisasiShiftKasir = function() {
         window.dataRiwayatShiftGlobal.sort((a, b) => (b.waktu_buka?.toMillis() || 0) - (a.waktu_buka?.toMillis() || 0));
         updateTampilanShiftKasir();
         renderTabelRiwayatShift();
+
+        if (!window.shiftAktifSekarang && !window.sudahCekShiftAwal && userData.role === 'kasir') {
+            window.sudahCekShiftAwal = true;
+            Swal.fire({
+                icon: 'info',
+                title: 'Shift Kasir Belum Dibuka',
+                text: 'Silakan buka kasir dan masukkan modal awal laci terlebih dahulu sebelum memulai transaksi.',
+                confirmButtonText: 'Buka Kasir Sekarang',
+                confirmButtonColor: '#2563eb',
+                allowOutsideClick: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    showSection('kasir', 'shift');
+                }
+            });
+        }
     });
 
     // Update otomatis perhitungan omset jika ada transaksi baru saat shift terbuka
