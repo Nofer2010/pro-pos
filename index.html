@@ -4534,12 +4534,20 @@ window.downloadBarcodePNG = async function() {
                     }
                 });
                 
-                if(tMasuk) {
+                                if(tMasuk) {
                     arrMasuk.sort((a,b) => (b.waktu_acc?.toMillis() || 0) - (a.waktu_acc?.toMillis() || 0));
                     arrMasuk.forEach(data => {
                         const tglAcc = data.waktu_acc ? new Date(data.waktu_acc.toDate()).toLocaleString('id-ID') : (data.waktu ? new Date(data.waktu.toDate()).toLocaleString('id-ID') : '');
-                        let statusText = data.status === 'PROSES_SUPPLIER' ? `<span class="badge-status bg-blue" style="color:white;">Proses Supliyer (${data.supliyer_nama})</span>` : `<span class="badge-status bg-lunas">Selesai (+${data.qty})</span>`;
-                        tMasuk.innerHTML += `<tr><td>${tglAcc}</td><td>PO-${data.id.substring(0,5).toUpperCase()}</td><td>${data.nama_barang} (${data.qty})</td><td>${statusText}</td><td><button class="btn btn-success btn-sm" onclick="accPO('${data.id}', '${data.barang_id}', ${data.qty})"><i class="fa-solid fa-check"></i> Selesaikan PO</button></td></tr>`;
+                        let statusText = data.status === 'PROSES_SUPPLIER' 
+                            ? `<span class="badge-status bg-blue" style="color:white;">Proses Supliyer (${data.supliyer_nama})</span>` 
+                            : `<span class="badge-status bg-lunas">Selesai (+${data.qty})</span>`;
+                        
+                        // Kunci tombol jika status sudah ACC / Selesai
+                        let tombolAksi = data.status === 'ACC'
+                            ? `<button class="btn btn-success btn-sm" disabled><i class="fa-solid fa-check-double"></i> Selesai</button>`
+                            : `<button class="btn btn-success btn-sm" onclick="accPO('${data.id}', '${data.barang_id}', ${data.qty}, this)"><i class="fa-solid fa-check"></i> Selesaikan PO</button>`;
+
+                        tMasuk.innerHTML += `<tr><td>${tglAcc}</td><td>PO-${data.id.substring(0,5).toUpperCase()}</td><td>${data.nama_barang} (${data.qty})</td><td>${statusText}</td><td>${tombolAksi}</td></tr>`;
                     });
                     if(arrMasuk.length === 0) tMasuk.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #94a3b8;">Belum ada data barang masuk.</td></tr>';
                 }
@@ -5819,14 +5827,32 @@ window.downloadBarcodePNG = async function() {
         };
         window.hapusSupliyer = async function(id) { await deleteDoc(doc(db, "supliyer", id)); };
         
-        window.accPO = async function(poId, brgId, qty) {
+                window.accPO = async function(poId, brgId, qty, btnElement) {
+            // Langsung matikan tombol saat diklik agar tidak bisa klik dua kali
+            if (btnElement) btnElement.disabled = true;
+
             try {
-                await updateDoc(doc(db, "po", poId), { status: 'ACC', waktu_acc: new Date() });
-                const brgRef = doc(db, "barang", brgId); const brgSnap = await getDoc(brgRef);
-                if(brgSnap.exists()) { await updateDoc(brgRef, { stok: (brgSnap.data().stok || 0) + parseInt(qty) }); }
+                const poRef = doc(db, "po", poId);
+                const poSnap = await getDoc(poRef);
+
+                // Cek ke database: jika sudah ACC, hentikan proses agar stok tidak dobel
+                if (!poSnap.exists() || poSnap.data().status === 'ACC') {
+                    return Swal.fire('Info', 'PO ini sudah selesai dan stok sudah masuk sebelumnya.', 'info');
+                }
+
+                await updateDoc(poRef, { status: 'ACC', waktu_acc: new Date() });
+                const brgRef = doc(db, "barang", brgId);
+                const brgSnap = await getDoc(brgRef);
+                if (brgSnap.exists()) {
+                    await updateDoc(brgRef, { stok: (brgSnap.data().stok || 0) + parseInt(qty) });
+                }
                 Swal.fire('Berhasil!', 'PO Selesai & Stok barang telah bertambah.', 'success');
-            } catch(e) { Swal.fire('Error', e.message, 'error'); }
+            } catch(e) {
+                if (btnElement) btnElement.disabled = false;
+                Swal.fire('Error', e.message, 'error');
+            }
         };
+
         window.tolakPO = async function(poId) { await updateDoc(doc(db, "po", poId), { status: 'TOLAK' }); };
 
         function jalankanSinkronisasiKasir() {
