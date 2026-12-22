@@ -699,6 +699,67 @@
     background-color: #0284c7;
     color: #ffffff;
 }
+/* --- PERBAIKAN LAYAR ANDROID / HP (ANTI MENYAMPING) --- */
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.content-area {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+.nota-grid > div,
+.card {
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Matikan min-width: 500px khusus pada tabel keranjang kasir */
+#kasir-section-nota .keranjang-box table {
+    min-width: 0 !important;
+    width: 100% !important;
+    table-layout: auto;
+}
+
+#tabel-keranjang-kasir td {
+    padding: 8px 4px !important;
+    word-break: break-word;
+}
+
+#tabel-keranjang-kasir td:first-child {
+    max-width: 140px;
+}
+
+@media (max-width: 768px) {
+    .topbar {
+        padding: 0 12px !important;
+        gap: 8px;
+    }
+    .topbar-left {
+        font-size: 16px !important;
+        gap: 8px !important;
+    }
+    .topbar-right {
+        gap: 8px !important;
+    }
+    .user-info {
+        max-width: 75px;
+    }
+    .user-name {
+        font-size: 12px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .card {
+        padding: 15px !important;
+    }
+    .total-bayar {
+        font-size: 20px !important;
+    }
+}
 
     </style>
 </head>
