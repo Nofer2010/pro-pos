@@ -673,6 +673,33 @@
             opacity: 1;
             height: 30px;
         }
+      /* --- CSS MODAL BARCODE ITEM --- */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 9999;
+}
+.modal.hidden {
+    display: none !important;
+}
+.modal-content {
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 22px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+}
+.btn-info {
+    background-color: #0284c7;
+    color: #ffffff;
+}
+
     </style>
 </head>
 <body>
@@ -2381,6 +2408,40 @@
         <div style="text-align: center;"><svg id="barcodeSvg"></svg></div>
     </div>
 
+  <div id="modal-barcode-item" class="modal hidden" style="z-index: 9999;">
+    <div class="modal-content" style="text-align: center; max-width: 380px;">
+        <h3 style="margin-top: 0; color: var(--primary);" class="no-print">
+            <i class="fa-solid fa-barcode"></i> Barcode ID Item
+        </h3>
+        <div id="area-cetak-barcode-item" style="background: #fff; padding: 18px; border: 1.5px dashed #cbd5e1; border-radius: 12px; margin: 14px 0;">
+            <div id="bc-item-nama" style="font-weight: 800; font-size: 15px; color: #000; margin-bottom: 2px;"></div>
+            <div id="bc-item-harga" style="font-weight: 700; font-size: 13px; color: #334155; margin-bottom: 6px;"></div>
+            <svg id="svg-barcode-item" style="max-width: 100%; height: auto;"></svg>
+        </div>
+
+        <!-- INPUT QTY CETAK BARCODE -->
+        <div class="no-print" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; margin-bottom: 12px; text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                <label for="qty-cetak-barcode" style="font-size: 13px; font-weight: 700; color: #0f172a;">Jumlah Cetak (Qty):</label>
+                <input type="number" id="qty-cetak-barcode" value="1" min="1" max="500" style="width: 90px; text-align: center; font-weight: 800; font-size: 16px; border: 1.5px solid #2563eb; border-radius: 8px; padding: 6px;">
+            </div>
+            <div style="display: flex; gap: 6px; margin-top: 8px;">
+                <button type="button" class="btn btn-sm" style="flex:1; background:#e2e8f0; color:#0f172a;" onclick="document.getElementById('qty-cetak-barcode').value = 1">1x</button>
+                <button type="button" class="btn btn-sm" style="flex:1; background:#e2e8f0; color:#0f172a;" onclick="document.getElementById('qty-cetak-barcode').value = 5">5x</button>
+                <button type="button" class="btn btn-sm" style="flex:1; background:#e2e8f0; color:#0f172a;" onclick="document.getElementById('qty-cetak-barcode').value = 10">10x</button>
+                <button type="button" class="btn btn-sm" style="flex:1; background:#e2e8f0; color:#0f172a;" onclick="document.getElementById('qty-cetak-barcode').value = 20">20x</button>
+                <button type="button" class="btn btn-sm" style="flex:1.4; background:#eff6ff; color:#2563eb;" onclick="window.setQtySesuaiStok()">Sesuai Stok</button>
+            </div>
+        </div>
+
+        <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button class="btn btn-success" style="flex: 1; padding: 11px;" onclick="window.cetakLabelBarcode33x15()">🖨️ Print Label</button>
+            <button class="btn btn-info" style="flex: 1; padding: 11px;" onclick="window.downloadBarcodePNG()">📥 Simpan PNG</button>
+            <button class="btn btn-danger" style="width: 100%; padding: 10px; margin-top: 4px;" onclick="document.getElementById('modal-barcode-item').classList.add('hidden')">Tutup</button>
+        </div>
+    </div>
+</div>
+
     <div id="modalBayarKasir" class="modal-wrapper" style="display:none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center;">
         <div style="background: white; padding: 30px; border-radius: 12px; width: 90%; max-width: 420px; max-height: 90vh; overflow-y: auto;">
             <h2 style="color: #0f172a; text-align: center; margin-bottom: 20px;"><i class="fa-solid fa-wallet"></i> Konfirmasi Pembayaran</h2>
@@ -2511,6 +2572,140 @@
     <script>
         window.chartInitialized = false;
         window.targetPrintId = "";
+        window._barcodeAktif = { id: '', nama: '', jual: 0, stok: 0, barcode: '' };
+
+        window.bukaBarcodeItem = function(id, nama, jual, stok, barcode) {
+    const kodeFinal = (barcode && String(barcode).trim() !== '') ? String(barcode).trim() : String(id).slice(0, 8).toUpperCase();
+    window._barcodeAktif = {
+        id: id,
+        nama: nama || 'Produk',
+        jual: parseInt(jual) || 0,
+        stok: parseInt(stok) || 1,
+        barcode: kodeFinal
+    };
+
+    document.getElementById('bc-item-nama').innerText = window._barcodeAktif.nama;
+    document.getElementById('bc-item-harga').innerText = 'Rp ' + window._barcodeAktif.jual.toLocaleString('id-ID');
+    document.getElementById('qty-cetak-barcode').value = 1;
+
+    try {
+        JsBarcode("#svg-barcode-item", kodeFinal, {
+            format: "CODE128",
+            width: 2,
+            height: 55,
+            displayValue: true,
+            fontSize: 14,
+            margin: 6
+        });
+    } catch (err) {
+        console.error("Gagal render barcode:", err);
+    }
+
+    document.getElementById('modal-barcode-item').classList.remove('hidden');
+};
+
+window.setQtySesuaiStok = function() {
+    const stok = parseInt(window._barcodeAktif?.stok) || 1;
+    document.getElementById('qty-cetak-barcode').value = stok > 0 ? stok : 1;
+};
+
+window.cetakLabelBarcode33x15 = function() {
+    const qty = Math.max(1, parseInt(document.getElementById('qty-cetak-barcode').value) || 1);
+    const { nama, jual, barcode } = window._barcodeAktif;
+    if (!barcode) return;
+
+    const svgEl = document.getElementById('svg-barcode-item');
+    const svgHtml = svgEl ? svgEl.outerHTML : '';
+
+    let labelsHtml = '';
+    for (let i = 0; i < qty; i++) {
+        labelsHtml += `
+            <div class="label-item">
+                <div class="label-nama">${nama}</div>
+                <div class="label-harga">Rp ${jual.toLocaleString('id-ID')}</div>
+                <div class="label-svg">${svgHtml}</div>
+            </div>
+        `;
+    }
+
+    const printWin = window.open('', '_blank', 'width=800,height=600');
+    if (!printWin) {
+        return Swal.fire('Popup Diblokir', 'Izinkan popup browser untuk mencetak barcode.', 'warning');
+    }
+
+    printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+            <meta charset="UTF-8">
+            <title>Cetak Barcode - ${nama}</title>
+            <style>
+                @page { size: 33mm 15mm; margin: 0; }
+                * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
+                body { background: #fff; }
+                .label-item {
+                    width: 33mm;
+                    height: 15mm;
+                    padding: 0.8mm 1mm;
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    text-align: center;
+                    page-break-after: always;
+                    overflow: hidden;
+                }
+                .label-nama {
+                    font-size: 6.5px;
+                    font-weight: bold;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    max-width: 100%;
+                }
+                .label-harga {
+                    font-size: 6.5px;
+                    font-weight: bold;
+                    margin-bottom: 0.5mm;
+                }
+                .label-svg svg {
+                    max-width: 30mm;
+                    max-height: 9mm;
+                    height: auto;
+                }
+            </style>
+        </head>
+        <body>
+            ${labelsHtml}
+            <script>
+                window.onload = function() {
+                    window.print();
+                    setTimeout(() => window.close(), 300);
+                };
+            <\/script>
+        </body>
+        </html>
+    `);
+    printWin.document.close();
+};
+
+window.downloadBarcodePNG = async function() {
+    const area = document.getElementById('area-cetak-barcode-item');
+    if (!area || typeof html2canvas === 'undefined') {
+        return Swal.fire('Error', 'Fitur download PNG belum siap.', 'error');
+    }
+    try {
+        const canvas = await html2canvas(area, { scale: 3, backgroundColor: '#ffffff' });
+        const link = document.createElement('a');
+        const safeName = (window._barcodeAktif.nama || 'barcode').replace(/[^a-zA-Z0-9]/g, '_');
+        link.download = `Barcode_${safeName}_${window._barcodeAktif.barcode}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    } catch (err) {
+        Swal.fire('Error', 'Gagal menyimpan PNG: ' + err.message, 'error');
+    }
+};
+
 
         function switchView(viewName) {
             document.querySelectorAll('.app-view').forEach(v => v.classList.remove('active-view'));
@@ -4118,12 +4313,19 @@
                     if(data.kategori) listKategoriUnik.add(data.kategori);
 
                     if(tAdminBarang) {
+                      const safeNama = (data.nama || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                      const safeBarcode = (data.barcode || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+
                         tAdminBarang.innerHTML += `
                             <tr class="row-barang-admin">
                                 <td>${data.kategori}</td><td>${data.nama}</td><td>${data.barcode}</td>
                                 <td>Rp ${parseInt(data.modal).toLocaleString('id-ID')}</td><td>Rp ${parseInt(data.jual).toLocaleString('id-ID')}</td>
                                 <td>${data.diskon || 0}%</td><td><b style="color:#16a34a;">${data.stok}</b></td>
                                 <td>
+                                <button class="btn btn-primary btn-sm" onclick="window.bukaBarcodeItem('${doc.id}', '${safeNama}', ${data.jual || 0}, ${data.stok || 0}, '${safeBarcode}')" title="Lihat & Cetak Barcode">
+                                <i class="fa-solid fa-barcode"></i> Barcode
+                                </button>
+
                                     <button class="btn btn-warning btn-sm" onclick="bukaEditBarang('${doc.id}', '${data.nama}', ${data.modal || 0}, ${data.jual}, ${data.diskon || 0}, ${data.stok})"><i class="fa-solid fa-pen"></i></button>
                                     <button class="btn btn-danger btn-sm" onclick="hapusBarang('${doc.id}')"><i class="fa-solid fa-trash"></i></button>
                                 </td>
@@ -5499,31 +5701,48 @@
         };
 
         window.simpanBarangKeFirebase = async function() {
-            if (window.isTrialUser && daftarBarang && daftarBarang.length >= 10) {
-                Swal.fire('Limit Tercapai', 'Versi Free Trial hanya dapat menyimpan maksimal 10 Produk. Upgrade aplikasi untuk kuota produk tanpa batas!', 'warning');
-                return;
-            }
-            const kat = document.getElementById('kategori').value.trim(); 
-            const nama = document.getElementById('namaProduk').value.trim();
-            const modal = document.getElementById('hargaModal').value; 
-            const jual = document.getElementById('hargaJual').value;
-            const stok = document.getElementById('qty').value; 
-            const disc = document.getElementById('diskon').value || 0;
-            const bar = document.getElementById('barcode').value.trim() || "BRG-" + Math.floor(Math.random() * 100000);
-            
-            if(!kat || !nama || !modal || !jual || !stok) {
-                return Swal.fire('Peringatan', 'Lengkapi semua data form termasuk kategori!', 'warning');
-            }
-            
-            try {
-                await addDoc(collection(db, "barang"), { 
-                    kategori: kat, nama: nama, barcode: bar, modal: parseInt(modal), 
-                    jual: parseInt(jual), diskon: parseInt(disc), stok: parseInt(stok), bos_id: window.bos_id 
-                });
-                Swal.fire('Sukses', 'Barang tersimpan!', 'success'); 
-                document.getElementById('formBarang').reset();
-            } catch(e) { Swal.fire('Error', e.message, 'error'); }
-        };
+    if (window.isTrialUser && daftarBarang && daftarBarang.length >= 10) {
+        Swal.fire('Limit Tercapai', 'Versi Free Trial hanya dapat menyimpan maksimal 10 Produk. Upgrade aplikasi untuk kuota produk tanpa batas!', 'warning');
+        return;
+    }
+
+    const kat = document.getElementById('kategori').value.trim(); 
+    const nama = document.getElementById('namaProduk').value.trim();
+    const modal = document.getElementById('hargaModal').value; 
+    const jual = document.getElementById('hargaJual').value;
+    const stok = document.getElementById('qty').value; 
+    const disc = document.getElementById('diskon').value || 0;
+    const barcodeInput = document.getElementById('barcode').value.trim();
+    
+    if(!kat || !nama || !modal || !jual || !stok) {
+        return Swal.fire('Peringatan', 'Lengkapi semua data form termasuk kategori!', 'warning');
+    }
+    
+    try {
+        const docRef = await addDoc(collection(db, "barang"), {
+            kategori: kat,
+            nama: nama,
+            barcode: barcodeInput,
+            modal: parseInt(modal),
+            jual: parseInt(jual),
+            diskon: parseInt(disc) || 0,
+            stok: parseInt(stok),
+            bos_id: window.bos_id // <-- TAMBAHKAN BARIS INI
+        });
+
+        // Jika barcode dikosongkan, buat otomatis dengan aman
+        if (!barcodeInput) {
+            const prefix = (typeof window.buatPrefixToko === 'function') ? window.buatPrefixToko() : 'BRG';
+            const barcodeOtomatis = `${prefix}-${docRef.id.slice(0, 8).toUpperCase()}`;
+            await updateDoc(docRef, { barcode: barcodeOtomatis });
+        }
+
+        Swal.fire('Sukses', 'Barang tersimpan!', 'success'); 
+        document.getElementById('formBarang').reset();
+    } catch(e) { 
+        Swal.fire('Error', e.message, 'error'); 
+    }
+};
 
         window.hapusBarang = function(id) {
             Swal.fire({ title: 'Hapus Produk?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444' }).then(async (res) => { if (res.isConfirmed) await deleteDoc(doc(db, "barang", id)); });
@@ -6737,18 +6956,19 @@ window.prosesTutupShiftKasir = async function() {
     const konfirmasi = await Swal.fire({
         title: 'Tutup Shift Kasir?',
         html: `
-            <div style="text-align:left; font-size:13px; line-height:1.6;">
+            <div style="text-align:left; font-size:13px; line-height:1.8;">
                 <p>Modal Awal: <b>Rp ${modalAwal.toLocaleString('id-ID')}</b></p>
-                <p>Penjualan Tunai: <b>Rp ${omset.tunai.toLocaleString('id-ID')}</b></p>
+                <p>Omset Tunai: <b>Rp ${omset.tunai.toLocaleString('id-ID')}</b></p>
+                <p>Omset Non-Tunai: <b>Rp ${omset.nonTunai.toLocaleString('id-ID')}</b></p>
                 <p>Seharusnya di Laci: <b>Rp ${seharusnya.toLocaleString('id-ID')}</b></p>
-                <p>Uang Setoran Aktual: <b>Rp ${uangAktual.toLocaleString('id-ID')}</b></p>
-                <p>Selisih: <b style="color:${selisih < 0 ? '#ef4444' : '#16a34a'};">Rp ${selisih.toLocaleString('id-ID')}</b></p>
+                <p>Uang Fisik Aktual: <b>Rp ${uangAktual.toLocaleString('id-ID')}</b></p>
+                <p>Selisih: <b style="color:${selisih === 0 ? '#16a34a' : (selisih > 0 ? '#2563eb' : '#ef4444')};">${selisih >= 0 ? '+' : ''}Rp ${selisih.toLocaleString('id-ID')}</b></p>
             </div>
         `,
         icon: 'question',
         showCancelButton: true,
         confirmButtonColor: '#ef4444',
-        confirmButtonText: 'Ya, Tutup & Cetak Struk',
+        confirmButtonText: 'Ya, Tutup & Cetak Laporan',
         cancelButtonText: 'Batal'
     });
 
@@ -6771,9 +6991,10 @@ window.prosesTutupShiftKasir = async function() {
         document.getElementById('input-uang-aktual-shift').value = '';
         document.getElementById('input-catatan-tutup-shift').value = '';
 
-        cetakStrukShift({
+        const shiftSelesai = {
             ...s,
-            waktu_tutup: { toDate: () => waktuTutup },
+            status: 'CLOSED',
+            waktu_tutup: waktuTutup,
             omset_tunai: omset.tunai,
             omset_nontunai: omset.nonTunai,
             total_transaksi: omset.jumlahTrx,
@@ -6781,60 +7002,148 @@ window.prosesTutupShiftKasir = async function() {
             uang_aktual: uangAktual,
             selisih: selisih,
             catatan_tutup: catatanTutup || '-'
+        };
+
+        Swal.fire({
+            icon: 'success',
+            title: 'Shift Berhasil Ditutup!',
+            text: 'Laporan setoran kasir telah tersimpan dan siap dicetak.',
+            confirmButtonText: 'Cetak Struk Shift'
+        }).then(() => {
+            window.cetakStrukShiftData(shiftSelesai);
         });
     } catch (e) {
         Swal.fire('Error', e.message, 'error');
     }
 };
 
-function renderTabelRiwayatShift() {
+window.renderTabelRiwayatShift = function() {
     const tbody = document.getElementById('tabel-riwayat-shift');
     if (!tbody) return;
     tbody.innerHTML = '';
 
-    if (window.dataRiwayatShiftGlobal.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8;">Belum ada riwayat shift kasir.</td></tr>';
+    const data = window.dataRiwayatShiftGlobal || [];
+    if (data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #94a3b8;">Belum ada riwayat shift.</td></tr>';
         return;
     }
 
-    window.dataRiwayatShiftGlobal.forEach(s => {
-        const tglBuka = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
-        const tglTutup = s.waktu_tutup?.toDate ? new Date(s.waktu_tutup.toDate()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Aktif';
+    data.forEach(s => {
+        const bukaStr = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleString('id-ID') : '-';
+        const tutupStr = s.waktu_tutup?.toDate ? new Date(s.waktu_tutup.toDate()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Aktif';
+        const modalAwal = parseInt(s.modal_awal || 0);
         const isClosed = s.status === 'CLOSED';
-        const omsetTunai = isClosed ? (s.omset_tunai || 0) : hitungOmsetShiftBerjalan(s).tunai;
-        const setoran = isClosed ? `Rp ${(s.uang_aktual || 0).toLocaleString('id-ID')}` : '<span class="badge-status bg-pending">Sedang Jalan</span>';
-        const selisihVal = s.selisih || 0;
-        const selisihHtml = !isClosed ? '-' : `<b style="color:${selisihVal < 0 ? '#ef4444' : '#16a34a'};">Rp ${selisihVal.toLocaleString('id-ID')}</b>`;
-        const tombolStruk = isClosed ? `<button class="btn btn-dark btn-sm" onclick="cetakStrukShiftById('${s.id}')"><i class="fa-solid fa-print"></i></button>` : '-';
+        const omsetTunai = isClosed ? parseInt(s.omset_tunai || 0) : hitungOmsetShiftBerjalan(s).tunai;
+        const setoran = isClosed ? parseInt(s.uang_aktual || 0) : 0;
+        const selisih = isClosed ? parseInt(s.selisih || 0) : 0;
+        const warnaSelisih = selisih === 0 ? '#16a34a' : (selisih > 0 ? '#2563eb' : '#ef4444');
 
         tbody.innerHTML += `
             <tr>
-                <td>${tglBuka} - ${tglTutup}</td>
-                <td><b>${s.kasir}</b></td>
-                <td>Rp ${(s.modal_awal || 0).toLocaleString('id-ID')}</td>
+                <td><b>${bukaStr}</b><br><small style="color:#64748b;">s/d ${tutupStr}</small></td>
+                <td>${s.kasir}</td>
+                <td>Rp ${modalAwal.toLocaleString('id-ID')}</td>
                 <td>Rp ${omsetTunai.toLocaleString('id-ID')}</td>
-                <td>${setoran}</td>
-                <td>${selisihHtml}</td>
-                <td>${tombolStruk}</td>
+                <td>${isClosed ? `<b>Rp ${setoran.toLocaleString('id-ID')}</b>` : '<span class="badge-status bg-pending">Aktif</span>'}</td>
+                <td style="color:${isClosed ? warnaSelisih : '#64748b'}; font-weight:bold;">${isClosed ? `${selisih >= 0 ? '+' : ''}Rp ${selisih.toLocaleString('id-ID')}` : '-'}</td>
+                <td>
+                    <button class="btn btn-dark btn-sm" onclick="cetakStrukShift('${s.id}')"><i class="fa-solid fa-print"></i> Cetak</button>
+                </td>
             </tr>
         `;
     });
-}
+};
 
-// --- SINKRONISASI & LAPORAN SHIFT UNTUK OWNER ---
-window.dataShiftOwnerGlobal = [];
+window.cetakStrukShift = function(shiftId) {
+    const s = (window.dataRiwayatShiftGlobal || []).find(item => item.id === shiftId) ||
+              (window.dataOwnerShiftGlobal || []).find(item => item.id === shiftId);
+    if (!s) return Swal.fire('Info', 'Data shift tidak ditemukan.', 'info');
+    window.cetakStrukShiftData(s);
+};
+
+window.cetakStrukShiftData = function(s) {
+    const bukaDate = s.waktu_buka?.toDate ? s.waktu_buka.toDate() : new Date(s.waktu_buka);
+    const tutupDate = s.waktu_tutup?.toDate ? s.waktu_tutup.toDate() : (s.waktu_tutup ? new Date(s.waktu_tutup) : null);
+    const isClosed = s.status === 'CLOSED';
+    const omset = isClosed
+        ? { tunai: parseInt(s.omset_tunai || 0), nonTunai: parseInt(s.omset_nontunai || 0), jumlahTrx: parseInt(s.jumlah_trx || 0) }
+        : hitungOmsetShiftBerjalan(s);
+
+    const modalAwal = parseInt(s.modal_awal || 0);
+    const seharusnya = isClosed ? parseInt(s.uang_seharusnya || (modalAwal + omset.tunai)) : (modalAwal + omset.tunai);
+    const uangAktual = isClosed ? parseInt(s.uang_aktual || 0) : 0;
+    const selisih = isClosed ? parseInt(s.selisih || 0) : 0;
+
+    const html = `
+        <div class="print-header">
+            <h1>${window.namaToko}</h1>
+            <p>${window.alamatUsaha}</p>
+            <p>Tlp: ${window.noTeleponOwner}</p>
+        </div>
+        <div class="print-line"></div>
+        <div style="text-align:center;">
+            <h2 style="font-size:14px;">LAPORAN SHIFT KASIR</h2>
+            <p style="font-size:10px;">Status: ${isClosed ? 'TUTUP (SELESAI)' : 'MASIH BUKA'}</p>
+        </div>
+        <div class="print-line"></div>
+        <div class="print-info">
+            <p>Kasir   : ${s.kasir}</p>
+            <p>Buka    : ${bukaDate.toLocaleString('id-ID')}</p>
+            <p>Tutup   : ${tutupDate ? tutupDate.toLocaleString('id-ID') : '-'}</p>
+            <p>Jml Trx : ${omset.jumlahTrx} Nota</p>
+        </div>
+        <div class="print-line"></div>
+        <div class="print-info" style="line-height:1.6;">
+            <p>Modal Awal    : Rp ${modalAwal.toLocaleString('id-ID')}</p>
+            <p>Omset Tunai   : Rp ${omset.tunai.toLocaleString('id-ID')}</p>
+            <p>Non-Tunai     : Rp ${omset.nonTunai.toLocaleString('id-ID')}</p>
+            <p><b>Seharusnya : Rp ${seharusnya.toLocaleString('id-ID')}</b></p>
+            ${isClosed ? `
+                <p>Fisik Aktual  : Rp ${uangAktual.toLocaleString('id-ID')}</p>
+                <p class="grand-total">Selisih : ${selisih >= 0 ? '+' : ''}Rp ${selisih.toLocaleString('id-ID')}</p>
+            ` : ''}
+        </div>
+        <div class="print-line"></div>
+        <div class="print-footer">
+            <p>Catatan Buka : ${s.catatan_buka || '-'}</p>
+            ${isClosed ? `<p>Catatan Tutup: ${s.catatan_tutup || '-'}</p>` : ''}
+            <p style="margin-top:8px;">Dicetak: ${new Date().toLocaleString('id-ID')}</p>
+        </div>
+    `;
+
+    const elPrint = document.getElementById('print-struk-shift');
+    if (elPrint) {
+        elPrint.innerHTML = html;
+        window.targetPrintId = 'print-struk-shift';
+        eksekusiPrint();
+    }
+};
+
+// =========================================================
+// --- LAPORAN SHIFT & SETORAN KASIR (VIEW OWNER) ---
+// =========================================================
+window.dataOwnerShiftGlobal = [];
 
 window.jalankanSinkronisasiShiftOwner = function() {
     if (!window.bos_id) return;
+
     const qShift = query(collection(db, "shifts"), where("bos_id", "==", window.bos_id));
     onSnapshot(qShift, (snapshot) => {
-        window.dataShiftOwnerGlobal = [];
+        window.dataOwnerShiftGlobal = [];
         snapshot.forEach(docSnap => {
-            window.dataShiftOwnerGlobal.push({ id: docSnap.id, ...docSnap.data() });
+            window.dataOwnerShiftGlobal.push({ id: docSnap.id, ...docSnap.data() });
         });
-        window.dataShiftOwnerGlobal.sort((a, b) => (b.waktu_buka?.toMillis() || 0) - (a.waktu_buka?.toMillis() || 0));
-        renderOwnerShiftList();
+        window.dataOwnerShiftGlobal.sort((a, b) => (b.waktu_buka?.toMillis() || 0) - (a.waktu_buka?.toMillis() || 0));
+        window.renderOwnerShiftList();
     });
+};
+
+window.resetFilterShiftOwner = function() {
+    const tglEl = document.getElementById('filter-shift-tanggal');
+    const stEl = document.getElementById('filter-shift-status');
+    if (tglEl) { tglEl.value = ''; tglEl.type = 'text'; }
+    if (stEl) stEl.value = 'all';
+    window.renderOwnerShiftList();
 };
 
 window.renderOwnerShiftList = function() {
@@ -6844,161 +7153,247 @@ window.renderOwnerShiftList = function() {
     const filterTgl = document.getElementById('filter-shift-tanggal')?.value || '';
     const filterStatus = document.getElementById('filter-shift-status')?.value || 'all';
 
-    let jumlahAktif = 0;
+    let jmlAktif = 0;
     let totalSetoranTunai = 0;
-    let totalOmsetNonTunai = 0;
+    let totalNonTunai = 0;
     let totalSelisih = 0;
 
+    window.dataOwnerShiftGlobal.forEach(s => {
+        if (s.status === 'OPEN') jmlAktif++;
+    });
+
+    const badgeEl = document.getElementById('badge-shift-aktif');
+    if (badgeEl) {
+        if (jmlAktif > 0) {
+            badgeEl.style.display = 'inline-block';
+            badgeEl.innerText = `${jmlAktif} Aktif`;
+        } else {
+            badgeEl.style.display = 'none';
+        }
+    }
+
+    const filtered = window.dataOwnerShiftGlobal.filter(s => {
+        if (filterStatus !== 'all' && s.status !== filterStatus) return false;
+        if (filterTgl && s.waktu_buka?.toDate) {
+            const d = s.waktu_buka.toDate();
+            const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (dStr !== filterTgl) return false;
+        }
+        return true;
+    });
+
     tbody.innerHTML = '';
-    let countTampil = 0;
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #94a3b8;">Tidak ada data shift kasir pada filter ini.</td></tr>';
+    }
 
-    window.dataShiftOwnerGlobal.forEach(s => {
+    filtered.forEach(s => {
         const isClosed = s.status === 'CLOSED';
-        if (!isClosed) jumlahAktif++;
-
-        const omset = isClosed 
-            ? { tunai: s.omset_tunai || 0, nonTunai: s.omset_nontunai || 0 } 
+        const omset = isClosed
+            ? { tunai: parseInt(s.omset_tunai || 0), nonTunai: parseInt(s.omset_nontunai || 0) }
             : hitungOmsetShiftBerjalan(s);
 
         const modalAwal = parseInt(s.modal_awal || 0);
-        const fisikLaci = isClosed ? (s.uang_aktual || 0) : (modalAwal + omset.tunai);
-        const selisih = isClosed ? (s.selisih || 0) : 0;
+        const fisikLaci = isClosed ? parseInt(s.uang_aktual || 0) : (modalAwal + omset.tunai);
+        const selisih = isClosed ? parseInt(s.selisih || 0) : 0;
 
         if (isClosed) {
             totalSetoranTunai += fisikLaci;
             totalSelisih += selisih;
         }
-        totalOmsetNonTunai += omset.nonTunai;
+        totalNonTunai += omset.nonTunai;
 
-        // Filter tampilan tabel
-        if (filterStatus !== 'all' && s.status !== filterStatus) return;
-        if (filterTgl && s.waktu_buka?.toDate) {
-            const d = s.waktu_buka.toDate();
-            const tglStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            if (tglStr !== filterTgl) return;
-        }
-
-        countTampil++;
-        const tglBuka = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleString('id-ID', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
-        const tglTutup = s.waktu_tutup?.toDate ? new Date(s.waktu_tutup.toDate()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Sekarang';
-        const statusBadge = isClosed 
-            ? '<span class="badge-status bg-lunas">Tutup (Selesai)</span>' 
-            : '<span class="badge-status bg-pending">Buka (Aktif)</span>';
-        const selisihColor = selisih < 0 ? '#ef4444' : (selisih > 0 ? '#2563eb' : '#16a34a');
+        const bukaStr = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleString('id-ID') : '-';
+        const tutupStr = s.waktu_tutup?.toDate ? new Date(s.waktu_tutup.toDate()).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : 'Masih Buka';
+        const badgeStatus = isClosed
+            ? '<span class="badge-status bg-lunas">CLOSED</span>'
+            : '<span class="badge-status bg-pending">OPEN</span>';
+        const warnaSelisih = selisih === 0 ? '#16a34a' : (selisih > 0 ? '#2563eb' : '#ef4444');
 
         tbody.innerHTML += `
             <tr>
-                <td><b>${s.kasir}</b><br><small style="color:#64748b;">${tglBuka} - ${tglTutup}</small></td>
-                <td>${statusBadge}</td>
+                <td><b>${s.kasir}</b><br><small style="color:#64748b;">${bukaStr} - ${tutupStr}</small></td>
+                <td>${badgeStatus}</td>
                 <td>Rp ${modalAwal.toLocaleString('id-ID')}</td>
                 <td>Rp ${omset.tunai.toLocaleString('id-ID')}</td>
                 <td>Rp ${omset.nonTunai.toLocaleString('id-ID')}</td>
                 <td><b>Rp ${fisikLaci.toLocaleString('id-ID')}</b></td>
-                <td><b style="color:${selisihColor};">${isClosed ? 'Rp ' + selisih.toLocaleString('id-ID') : '-'}</b></td>
+                <td style="color:${isClosed ? warnaSelisih : '#64748b'}; font-weight:bold;">${isClosed ? `${selisih >= 0 ? '+' : ''}Rp ${selisih.toLocaleString('id-ID')}` : '-'}</td>
                 <td>
-                    <button class="btn btn-dark btn-sm" onclick="cetakStrukShiftById('${s.id}')" title="Cetak Laporan Shift">
-                        <i class="fa-solid fa-print"></i> Struk
-                    </button>
+                    <button class="btn btn-dark btn-sm" onclick="cetakStrukShift('${s.id}')"><i class="fa-solid fa-print"></i> Cetak</button>
                 </td>
             </tr>
         `;
     });
 
-    if (countTampil === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #94a3b8;">Tidak ada data shift yang sesuai filter.</td></tr>';
-    }
+    const elAktif = document.getElementById('stat-shift-aktif');
+    const elTunai = document.getElementById('stat-shift-tunai');
+    const elNonTunai = document.getElementById('stat-shift-nontunai');
+    const elSelisih = document.getElementById('stat-shift-selisih');
 
-    // Update KPI Cards & Badge Sidebar Owner
-    if (document.getElementById('stat-shift-aktif')) document.getElementById('stat-shift-aktif').innerText = `${jumlahAktif} Kasir`;
-    if (document.getElementById('stat-shift-tunai')) document.getElementById('stat-shift-tunai').innerText = `Rp ${totalSetoranTunai.toLocaleString('id-ID')}`;
-    if (document.getElementById('stat-shift-nontunai')) document.getElementById('stat-shift-nontunai').innerText = `Rp ${totalOmsetNonTunai.toLocaleString('id-ID')}`;
-    if (document.getElementById('stat-shift-selisih')) document.getElementById('stat-shift-selisih').innerText = `Rp ${totalSelisih.toLocaleString('id-ID')}`;
-
-    const badgeSidebar = document.getElementById('badge-shift-aktif');
-    if (badgeSidebar) {
-        if (jumlahAktif > 0) {
-            badgeSidebar.style.display = 'inline-block';
-            badgeSidebar.innerText = `${jumlahAktif} Aktif`;
-        } else {
-            badgeSidebar.style.display = 'none';
-        }
+    if (elAktif) elAktif.innerText = `${jmlAktif} Kasir`;
+    if (elTunai) elTunai.innerText = `Rp ${totalSetoranTunai.toLocaleString('id-ID')}`;
+    if (elNonTunai) elNonTunai.innerText = `Rp ${totalNonTunai.toLocaleString('id-ID')}`;
+    if (elSelisih) {
+        elSelisih.innerText = `${totalSelisih >= 0 ? '+' : ''}Rp ${totalSelisih.toLocaleString('id-ID')}`;
+        elSelisih.style.color = totalSelisih === 0 ? '#16a34a' : (totalSelisih > 0 ? '#2563eb' : '#ef4444');
     }
 };
+      window.barcodeItemAktif = null;
 
-window.resetFilterShiftOwner = function() {
-    const tglEl = document.getElementById('filter-shift-tanggal');
-    const statusEl = document.getElementById('filter-shift-status');
-    if (tglEl) { tglEl.value = ''; tglEl.type = 'text'; }
-    if (statusEl) statusEl.value = 'all';
-    renderOwnerShiftList();
+// Membuat awalan (prefix) otomatis dari nama toko Owner
+// Contoh: "Toko Jaya Abadi" -> "TJA", "Berkah" -> "BER"
+window.buatPrefixToko = function() {
+    const nama = (window.namaToko || "POS").toUpperCase().replace(/[^A-Z0-9\s]/g, '').trim();
+    const kata = nama.split(/\s+/).filter(Boolean);
+    if (kata.length >= 2) {
+        return kata.slice(0, 3).map(k => k[0]).join('');
+    }
+    return (kata[0] || "POS").substring(0, 3);
 };
 
-// --- CETAK STRUK LAPORAN SHIFT ---
-window.cetakStrukShiftById = function(shiftId) {
-    const sumber = window.dataShiftOwnerGlobal.length > 0 ? window.dataShiftOwnerGlobal : window.dataRiwayatShiftGlobal;
-    const s = sumber.find(item => item.id === shiftId);
-    if (s) cetakStrukShift(s);
+// Ambil kode barcode item (jika kosong, otomatis pakai PREFIX-ID)
+window.getKodeBarcodeItem = function(item) {
+    if (!item) return "";
+    const prefix = window.buatPrefixToko();
+    return (item.barcode && item.barcode.trim() !== "")
+        ? item.barcode.trim()
+        : `${prefix}-${(item.id || "").slice(0, 8).toUpperCase()}`;
+};
+window.bukaBarcodeItem = function(id, nama, jual, stok, barcode) {
+    const kodeBc = (barcode && barcode.trim() !== "")
+        ? barcode.trim()
+        : `${window.buatPrefixToko()}-${id.slice(0, 8).toUpperCase()}`;
+
+    window.barcodeItemAktif = { nama: nama, kode: kodeBc, stok: stok || 1 };
+    document.getElementById("bc-item-nama").innerText = nama;
+    document.getElementById("bc-item-harga").innerText = "Rp " + parseInt(jual || 0).toLocaleString('id-ID');
+    document.getElementById("qty-cetak-barcode").value = 1;
+
+    try {
+        JsBarcode("#svg-barcode-item", kodeBc, {
+            format: "CODE128",
+            width: 2,
+            height: 60,
+            displayValue: true,
+            fontSize: 14,
+            margin: 6
+        });
+    } catch (e) {
+        Swal.fire('Error', 'Format kode barcode tidak valid: ' + kodeBc, 'error');
+        return;
+    }
+    document.getElementById("modal-barcode-item").classList.remove("hidden");
 };
 
-window.cetakStrukShift = function(s) {
-    const isClosed = s.status === 'CLOSED';
-    const omset = isClosed 
-        ? { tunai: s.omset_tunai || 0, nonTunai: s.omset_nontunai || 0, jumlahTrx: s.total_transaksi || 0 } 
-        : hitungOmsetShiftBerjalan(s);
-
-    const modalAwal = parseInt(s.modal_awal || 0);
-    const seharusnya = isClosed ? (s.seharusnya_laci || (modalAwal + omset.tunai)) : (modalAwal + omset.tunai);
-    const aktual = isClosed ? (s.uang_aktual || 0) : seharusnya;
-    const selisih = isClosed ? (s.selisih || 0) : 0;
-
-    const waktuBuka = s.waktu_buka?.toDate ? new Date(s.waktu_buka.toDate()).toLocaleString('id-ID') : '-';
-    const waktuTutup = s.waktu_tutup?.toDate ? new Date(s.waktu_tutup.toDate()).toLocaleString('id-ID') : 'Masih Aktif';
-
-    const strukShiftHtml = `
-        <div class="print-header">
-            <h1>${window.namaToko}</h1>
-            <p>${window.alamatUsaha}</p>
-        </div>
-        <div class="print-line"></div>
-        <div style="text-align:center;">
-            <h2 style="font-size: 15px;">LAPORAN SHIFT & SETORAN KASIR</h2>
-            <p style="font-size: 11px;">Status: ${isClosed ? 'TUTUP KASIR' : 'SHIFT BERJALAN'}</p>
-        </div>
-        <div class="print-line"></div>
-        <div class="print-info">
-            <p>Kasir   : <b>${s.kasir}</b></p>
-            <p>Buka    : ${waktuBuka}</p>
-            <p>Tutup   : ${waktuTutup}</p>
-            <p>Jml Trx : ${omset.jumlahTrx} Transaksi</p>
-        </div>
-        <div class="print-line"></div>
-        <div class="print-info" style="line-height: 1.7;">
-            <p>Modal Awal Laci   : Rp ${modalAwal.toLocaleString('id-ID')}</p>
-            <p>Penjualan Tunai   : Rp ${omset.tunai.toLocaleString('id-ID')}</p>
-            <p>Penjualan NonTunai: Rp ${omset.nonTunai.toLocaleString('id-ID')}</p>
-            <div class="print-line"></div>
-            <p><b>Seharusnya Laci   : Rp ${seharusnya.toLocaleString('id-ID')}</b></p>
-            <p><b>Uang Fisik Setoran: Rp ${aktual.toLocaleString('id-ID')}</b></p>
-            <p><b>Selisih Kas       : Rp ${selisih.toLocaleString('id-ID')}</b></p>
-        </div>
-        <div class="print-line"></div>
-        <div class="print-info">
-            <p>Catatan Buka : ${s.catatan_buka || '-'}</p>
-            <p>Catatan Tutup: ${s.catatan_tutup || '-'}</p>
-        </div>
-        <div class="print-line"></div>
-        <div class="print-footer">
-            <p>Tanda Tangan Kasir & Penerima Setoran</p>
-            <br><br>
-            <p>( ${s.kasir} ) &nbsp;&nbsp;&nbsp;&nbsp; ( ${window.namaToko} )</p>
-        </div>
-    `;
-
-    document.getElementById('print-struk-thermal').innerHTML = strukShiftHtml;
-    document.getElementById('print-struk-a4').innerHTML = strukShiftHtml;
-    window.targetPrintId = 'print-struk-thermal';
-    eksekusiPrint();
+window.setQtySesuaiStok = function() {
+    if (!window.barcodeItemAktif) return;
+    const stok = parseInt(window.barcodeItemAktif.stok) || 1;
+    document.getElementById("qty-cetak-barcode").value = stok > 0 ? stok : 1;
 };
+
+window.downloadBarcodePNG = function() {
+    if (!window.barcodeItemAktif) return;
+    const svg = document.getElementById("svg-barcode-item");
+    const svgData = new XMLSerializer().serializeToString(svg);
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    const img = new Image();
+    img.onload = function() {
+        canvas.width = img.width + 40;
+        canvas.height = img.height + 65;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = "#000000";
+        ctx.font = "bold 14px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText(window.barcodeItemAktif.nama.slice(0, 32), canvas.width / 2, 24);
+        ctx.drawImage(img, 20, 36);
+        const a = document.createElement("a");
+        a.download = `Barcode_${window.barcodeItemAktif.kode}.png`;
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+    };
+    img.src = "data:image/svg+xml;base64," + btoa(unescape(encodeURIComponent(svgData)));
+};
+
+window.cetakLabelBarcode33x15 = function() {
+    const nama = document.getElementById("bc-item-nama").innerText;
+    const harga = document.getElementById("bc-item-harga").innerText;
+    const kode = window.barcodeItemAktif ? window.barcodeItemAktif.kode : "";
+    let qtyCetak = parseInt(document.getElementById("qty-cetak-barcode").value) || 1;
+
+    if (qtyCetak < 1) qtyCetak = 1;
+    if (qtyCetak > 500) {
+        Swal.fire('Batas Maksimal', 'Maksimal cetak sekaligus adalah 500 label.', 'warning');
+        return;
+    }
+
+    const tempSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    JsBarcode(tempSvg, kode, {
+        format: "CODE128",
+        width: 1.1,
+        height: 22,
+        displayValue: true,
+        fontSize: 8,
+        textMargin: 1,
+        margin: 0
+    });
+    const svgMarkup = new XMLSerializer().serializeToString(tempSvg);
+
+    let semuaLabelHtml = "";
+    for (let i = 0; i < qtyCetak; i++) {
+        semuaLabelHtml += `
+            <div class="label-wrap">
+                <div class="nama">${nama}</div>
+                <div class="harga">${harga}</div>
+                <div class="bc-box">${svgMarkup}</div>
+            </div>
+        `;
+    }
+
+    let printFrame = document.getElementById("frame-print-barcode-33x15");
+    if (!printFrame) {
+        printFrame = document.createElement("iframe");
+        printFrame.id = "frame-print-barcode-33x15";
+        printFrame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+        document.body.appendChild(printFrame);
+    }
+
+    const doc = printFrame.contentWindow.document;
+    doc.open();
+    doc.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <style>
+                @page { size: 33mm 15mm; margin: 0; }
+                * { box-sizing: border-box; margin: 0; padding: 0; }
+                html, body { width: 33mm; font-family: Arial, sans-serif; background: #fff; color: #000; }
+                .label-wrap {
+                    width: 33mm; height: 15mm; padding: 0.6mm 1mm;
+                    display: flex; flex-direction: column; align-items: center; justify-content: center;
+                    text-align: center; overflow: hidden;
+                    page-break-after: always; break-after: page;
+                }
+                .label-wrap:last-child { page-break-after: auto; break-after: auto; }
+                .nama { font-size: 6.2pt; font-weight: 800; line-height: 1.05; max-width: 31mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+                .harga { font-size: 5.8pt; font-weight: 700; line-height: 1.05; margin-bottom: 0.4mm; }
+                .bc-box { width: 31mm; display: flex; justify-content: center; align-items: center; }
+                .bc-box svg { max-width: 31mm; max-height: 8.5mm; width: auto; height: auto; display: block; }
+            </style>
+        </head>
+        <body>${semuaLabelHtml}</body>
+        </html>
+    `);
+    doc.close();
+
+    setTimeout(() => {
+        printFrame.contentWindow.focus();
+        printFrame.contentWindow.print();
+    }, 250);
+};
+
     </script>
 </body>
 </html>
